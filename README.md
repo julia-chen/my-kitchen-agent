@@ -8,6 +8,20 @@ A mobile-first Web Application designed to automate household inventory tracking
 - **Semantic Matching**: Automatically aligns receipt items with existing Notion entries using AI-driven context.
 - **Inventory Label Management**: Updates Notion properties including `High`, `Low`, `Have back up` tags, `Shopping Date`, and `In Stock` status.
 
+## 功能
+
+- **左側**：圖片預覽（上傳食材照片）
+- **右側**：可編輯表格（食材、數量、購買日期、庫存狀態）
+- 從 JSON 載入資料，自動匹配 Notion 既有食材
+- `isNew: true` 時顯示橘色「將建立新頁面」標籤，可手動選擇連結現有項目
+- 底部「發送到 Notion」按鈕
+
+## 設定
+
+1. 複製 `.env.example` 為 `.env.local`
+2. 填入 `NOTION_API_KEY` 與 `NOTION_INGREDIENT_DATABASE_ID`
+3. Notion 食材資料庫需有：`Name` (title)、`Aliases`（multi_select 或 rich_text，選填）、`數量`、`購買日期`、`庫存狀態`
+
 ## 🛠 Tech Stack
 - **Frontend**: Next.js 14+ (App Router), Tailwind CSS, Shadcn/UI
 - **Backend**: Next.js API Routes, Notion SDK, Google Generative AI SDK
@@ -18,6 +32,16 @@ A mobile-first Web Application designed to automate household inventory tracking
 
 ### 1. Clone the Repository
 ```bash
-git clone [https://github.com/julia-chen/my-kitchen-agent.git](https://github.com/julia-chen/my-kitchen-agent.git)
+git clone https://github.com/julia-chen/my-kitchen-agent.git
 cd my-kitchen-agent
 npm install
+npm run dev
+```
+
+瀏覽 [http://localhost:3000](http://localhost:3000)
+
+## API
+
+- `POST /api/match-ingredient`：輸入 `standard_name`，回傳 `{ isNew, pageId?, name? }`
+- `GET /api/notion-ingredients`：取得 Notion 食材清單供手動連結
+- `POST /api/send-to-notion`：發送表格資料到 Notion
