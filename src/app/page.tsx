@@ -32,6 +32,60 @@ export default function Home() {
   const [message, setMessage] = useState<{ type: "success" | "error"; text: string } | null>(null);
   const [manualSelectFor, setManualSelectFor] = useState<string | null>(null);
 
+  const handleImageUpload = async (file: File) => {
+    setPreviewImage(URL.createObjectURL(file));
+    setMessage(null);
+
+    const formData = new FormData();
+    formData.append("image", file);
+
+    try {
+      const res = await fetch("/api/parse-ingredients", {
+        method: "POST",
+        body: formData,
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "解析失敗");
+      }
+
+      const items = (data.items ?? []) as Array<{
+        ingredient: string;
+        quantity?: string;
+        purchaseDate?: string;
+        stockStatus?: string;
+      }>;
+
+      const jsonArray = items.map((item) => ({
+        ingredient: item.ingredient || "",
+        quantity: item.quantity ?? "",
+        purchaseDate: item.purchaseDate ?? "",
+        stockStatus: item.stockStatus ?? "",
+      }));
+
+      setJsonInput(JSON.stringify(jsonArray, null, 2));
+
+      const newRows: IngredientRow[] = jsonArray.map((item, i) => ({
+        id: `row-${Date.now()}-${i}`,
+        ingredient: item.ingredient,
+        quantity: item.quantity,
+        purchaseDate: item.purchaseDate,
+        stockStatus: item.stockStatus,
+      }));
+
+      setRows(newRows);
+      if (newRows.length > 0) {
+        await matchAllIngredients(newRows);
+      }
+    } catch (error) {
+      console.error("handleImageUpload error:", error);
+      setMessage({
+        type: "error",
+        text: error instanceof Error ? error.message : "解析失敗",
+      });
+    }
+  };
+
   const loadFromJson = () => {
     try {
       const parsed = JSON.parse(jsonInput) as Array<{
@@ -171,7 +225,9 @@ export default function Home() {
                   className="mt-4 block mx-auto text-sm text-[#6b6560] file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-[#2d5a3d]/10 file:text-[#2d5a3d] file:font-medium hover:file:bg-[#2d5a3d]/20"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
-                    if (f) setPreviewImage(URL.createObjectURL(f));
+                    if (f) {
+                      void handleImageUpload(f);
+                    }
                   }}
                 />
               </div>
